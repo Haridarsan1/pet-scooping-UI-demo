@@ -139,3 +139,38 @@ Configured with `vercel.json` for single-page application routing and standard H
 - `X-Frame-Options: DENY`
 - `X-XSS-Protection: 1; mode=block`
 - `Referrer-Policy: strict-origin-when-cross-origin`
+
+## Austin waitlist (`/austin`)
+
+A short page for the demand test: people arrive from ads, join the waitlist, and each sign-up is saved to Supabase with the ad's UTM tags. The brand site stays at `/`.
+
+| File | What it does |
+| --- | --- |
+| `src/pages/WaitlistPage.jsx`, `src/styles/waitlist.css` | The page: hero + form, how it works, PawKeep Weekly, founding offer, FAQ |
+| `api/waitlist.js` | Vercel function `POST /api/waitlist`: validates, blocks bots (honeypot), saves to Supabase |
+| `supabase/waitlist.sql` | Table, unique email, row-level security, and two report views |
+| `src/main.jsx` | Shows the waitlist at `/austin`; turns on Vercel Analytics for page views |
+
+### One-time setup
+
+1. **Supabase:** create a project. Open **SQL Editor**, paste `supabase/waitlist.sql`, run it.
+2. **Keys:** in Supabase, **Project Settings > API**, copy the **Project URL** and the **service_role** key.
+3. **Vercel:** **Project > Settings > Environment Variables**, add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (Production and Preview), then redeploy.
+4. **Analytics:** **Vercel > Project > Analytics > Enable** to count page views.
+5. **Test:** open `/austin`, sign up with your own email, check the row in Supabase **Table Editor > waitlist**.
+
+The service_role key is secret: it lives only in Vercel's environment variables, never in the code or the browser.
+
+### Ad links
+
+Add UTM tags so each sign-up records which ad brought it, for example:
+
+`https://<your-domain>/austin?utm_source=facebook&utm_medium=paid&utm_campaign=austin-test-1&utm_content=yard-photo`
+
+### Reading the results
+
+In Supabase **SQL Editor**:
+
+- `select * from waitlist_summary;` sign-ups by day and ad source, and how many want yard care
+- `select * from waitlist_by_zip;` sign-ups by ZIP
+- Conversion rate = sign-ups ÷ `/austin` visitors (Vercel Analytics)
